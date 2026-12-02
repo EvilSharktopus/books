@@ -65,7 +65,7 @@ function SharedWrapped() {
       ) : missing ? (
         <div>
           <p className="text-5xl mb-3">📖</p>
-          <p className="text-white mb-4">This Wrapped link doesn&apos;t point to a reader.</p>
+          <p className="text-white mb-4">This Bookmarked link doesn&apos;t point to a reader.</p>
           <button onClick={() => router.push("/")} className="text-amber-300 underline underline-offset-2">
             Go to BookShelf
           </button>
@@ -73,7 +73,7 @@ function SharedWrapped() {
       ) : name ? (
         <Wrapped userId={userId} userName={name} year={year} onClose={() => router.push("/")} />
       ) : (
-        <p className="text-white/70">Wrapping up the year…</p>
+        <p className="text-white/70">Bookmarking the year…</p>
       )}
     </main>
   );
