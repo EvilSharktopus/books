@@ -5,21 +5,25 @@ import { useEffect, useState } from "react";
 // The opening of Bookmarked: a closed book with the reader's photo (if they
 // have one) and the title on its cover. It waits there until the viewer taps
 // or clicks. Then the cover swings open, a few pages turn, and the first
-// slide takes over. A second tap skips the rest.
+// slide takes over. The last page it turns to can carry another reader's
+// photo. A second tap skips the rest.
 
-const OPEN_MS = 3300;
+const OPEN_MS = 4100;
 const PAGES = [0, 1, 2, 3];
 
 export default function WrappedIntro({
   name,
   year,
   photo,
+  backPhoto,
   onDone,
 }: {
   name: string;
   year: number;
   /** Cover photo (URL or data URL). Falls back to a designed cover. */
   photo?: string | null;
+  /** Another reader's photo, for the last page the book turns to. */
+  backPhoto?: string | null;
   onDone: () => void;
 }) {
   const [opened, setOpened] = useState(false);
@@ -60,16 +64,21 @@ export default function WrappedIntro({
         .wi-hint { animation: wiPulse 1.8s ease-in-out infinite; }
 
         /* Nothing below runs until the viewer taps. */
-        .wi-open .wi-scene { animation: wiOut .45s ease-in 2.8s both; }
+        .wi-open .wi-scene { animation: wiOut .45s ease-in 3.6s both; }
         .wi-open .wi-shift { animation: wiCentre 1s ease-in-out both; }
-        .wi-open .wi-cover { animation: wiFlip 1s cubic-bezier(.45,.05,.3,1) both; }
+        .wi-open .wi-cover { animation: wiFlip 1s cubic-bezier(.45,.05,.3,1) both, wiCoverZ 1s linear both; }
+        /* Stacking flips over with the page: once turned, the latest page is on top. */
+        .wi-open .wi-slot { animation: wiPageZ .75s linear both; }
         .wi-open .wi-page { animation: wiFlip .75s cubic-bezier(.45,.05,.3,1) both; animation-delay: inherit; }
         .wi-open .wi-shade { animation: wiShade .75s ease-in-out both; animation-delay: inherit; }
         .wi-open .wi-hint { display: none; }
 
         @keyframes wiRise { from { opacity: 0; transform: translateY(30px) scale(.85); } to { opacity: 1; transform: none; } }
         @keyframes wiCentre { to { transform: translateX(50%); } }
-        @keyframes wiFlip { to { transform: rotateY(-180deg); } }
+        /* Each turned page settles a hair in front of the one before it, so the last page turned is the one on top. */
+        @keyframes wiFlip { to { transform: rotateY(-180deg) translateZ(var(--lift, 0px)); } }
+        @keyframes wiCoverZ { 0%, 50% { z-index: 10; } 51%, 100% { z-index: 0; } }
+        @keyframes wiPageZ { 0%, 50% { z-index: var(--z0); } 51%, 100% { z-index: var(--z1); } }
         @keyframes wiShade { 0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; } }
         @keyframes wiOut { to { opacity: 0; transform: scale(1.5); } }
         @keyframes wiPulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
@@ -82,14 +91,32 @@ export default function WrappedIntro({
               <div className="wi-lines" />
             </div>
             {PAGES.map((i) => (
-              <div key={i} style={{ animationDelay: `${0.85 + i * 0.3}s`, position: "absolute", inset: 0, zIndex: 9 - i, transformStyle: "preserve-3d" }}>
-                <div className="wi-leaf wi-page">
+              <div
+                key={i}
+                className="wi-slot"
+                style={{
+                  animationDelay: `${0.85 + i * 0.3}s`,
+                  position: "absolute",
+                  inset: 0,
+                  zIndex: 9 - i,
+                  transformStyle: "preserve-3d",
+                  ["--z0" as string]: 9 - i,
+                  ["--z1" as string]: 11 + i,
+                }}
+              >
+                <div className="wi-leaf wi-page" style={{ ["--lift" as string]: `${-(i + 1)}px` }}>
                   <div className="wi-face wi-paper" style={{ animationDelay: "inherit" }}>
                     <div className="wi-lines" />
                     <div className="wi-shade" />
                   </div>
                   <div className="wi-face wi-back wi-paper-back" style={{ animationDelay: "inherit" }}>
-                    <div className="wi-lines" />
+                    {backPhoto && i === PAGES.length - 1 ? (
+                      // The last page to turn lands face-up on the left: the other reader's photo.
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={backPhoto} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                    ) : (
+                      <div className="wi-lines" />
+                    )}
                     <div className="wi-shade" />
                   </div>
                 </div>

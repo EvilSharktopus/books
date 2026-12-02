@@ -57,7 +57,11 @@ export interface BookDoc extends BookFields {
 
 export async function listUsers(): Promise<AppUser[]> {
   const snap = await getDocs(query(collection(getDb(), "users"), orderBy("name")));
-  return snap.docs.map((d) => ({ id: d.id, name: (d.data().name as string) ?? "" }));
+  return snap.docs.map((d) => ({
+    id: d.id,
+    name: (d.data().name as string) ?? "",
+    introCover: (d.data().introCover as string) || undefined,
+  }));
 }
 
 export async function getUser(userId: string): Promise<AppUser | null> {

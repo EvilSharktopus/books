@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BookDoc, getUser, listBooks, listUsers, saveWrappedSnapshot } from "@/lib/books";
+import { BookDoc, listBooks, listUsers, saveWrappedSnapshot } from "@/lib/books";
 import {
   BOOK_HEIGHT_M,
   READING_WPM,
@@ -234,10 +234,16 @@ export default function Wrapped({ userId, userName, onClose, year: yearProp, sav
   const [introDone, setIntroDone] = useState(false);
   // undefined = still loading; null = this reader has no cover photo
   const [introCover, setIntroCover] = useState<string | null | undefined>(undefined);
+  // Another reader's photo, shown on the last page the book turns to.
+  const [backPhoto, setBackPhoto] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
-    getUser(userId)
-      .then((u) => !cancelled && setIntroCover(u?.introCover ?? null))
+    listUsers()
+      .then((users) => {
+        if (cancelled) return;
+        setBackPhoto(users.find((u) => u.id !== userId && u.introCover)?.introCover ?? null);
+        setIntroCover(users.find((u) => u.id === userId)?.introCover ?? null);
+      })
       .catch(() => !cancelled && setIntroCover(null));
     return () => {
       cancelled = true;
@@ -1227,7 +1233,7 @@ export default function Wrapped({ userId, userName, onClose, year: yearProp, sav
         {loading ? (
           <div className="h-96 flex items-center justify-center text-white/70">Bookmarking your year…</div>
         ) : !empty && !introDone ? (
-          <WrappedIntro name={userName} year={year} photo={introCover} onDone={finishIntro} />
+          <WrappedIntro name={userName} year={year} photo={introCover} backPhoto={backPhoto} onDone={finishIntro} />
         ) : empty ? (
           <div className="h-96 flex flex-col items-center justify-center gap-3 px-8 text-center">
             <p className="text-5xl">📖</p>
