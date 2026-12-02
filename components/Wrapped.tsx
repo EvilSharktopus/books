@@ -230,10 +230,25 @@ function FeaturedBooks({ books }: { books: BookDoc[] }) {
 export default function Wrapped({ userId, userName, onClose, year: yearProp, saveSnapshot }: WrappedProps) {
   const year = yearProp ?? new Date().getFullYear();
   const [copied, setCopied] = useState(false);
-  // The book-opening intro plays once per open, unless the viewer prefers reduced motion.
-  const [introDone, setIntroDone] = useState(
-    () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
+  // The book-opening intro: a closed book that waits for a tap before it opens.
+  const [introDone, setIntroDone] = useState(false);
+  // undefined = still loading; null = this reader has no cover photo
+  const [introCover, setIntroCover] = useState<string | null | undefined>(undefined);
+  // Another reader's photo, shown on the last page the book turns to.
+  const [backPhoto, setBackPhoto] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    listUsers()
+      .then((users) => {
+        if (cancelled) return;
+        setBackPhoto(users.find((u) => u.id !== userId && u.introCover)?.introCover ?? null);
+        setIntroCover(users.find((u) => u.id === userId)?.introCover ?? null);
+      })
+      .catch(() => !cancelled && setIntroCover(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
   const finishIntro = useCallback(() => setIntroDone(true), []);
   const [books, setBooks] = useState<BookDoc[] | null>(null);
   const [favAdded, setFavAdded] = useState<BookDoc[]>([]);
@@ -1104,7 +1119,7 @@ export default function Wrapped({ userId, userName, onClose, year: yearProp, sav
               </div>
               <div className="flex items-center justify-between mt-5 pt-3 border-t border-white/10">
                 <p className="text-white/70 text-xs">Here&apos;s to {year + 1} 📚</p>
-                <p className="text-white/40 text-[10px] font-bold tracking-widest uppercase">BookShelf Wrapped</p>
+                <p className="text-white/40 text-[10px] font-bold tracking-widest uppercase">BookShelf Bookmarked</p>
               </div>
             </div>
           </div>
@@ -1113,7 +1128,7 @@ export default function Wrapped({ userId, userName, onClose, year: yearProp, sav
             type="button"
             onClick={async (e) => {
               e.stopPropagation();
-              const url = `${window.location.origin}/wrapped/${userId}?year=${year}`;
+              const url = `${window.location.origin}/bookmarked/${userId}?year=${year}`;
               try {
                 await navigator.clipboard.writeText(url);
                 setCopied(true);
@@ -1124,7 +1139,7 @@ export default function Wrapped({ userId, userName, onClose, year: yearProp, sav
             }}
             className="pointer-events-auto mt-3 px-5 py-2.5 rounded-full bg-amber-300 text-gray-900 font-bold text-sm hover:bg-amber-200 shadow-lg"
           >
-            {copied ? "✓ Link copied" : "🔗 Copy link to the whole Wrapped"}
+            {copied ? "✓ Link copied" : "🔗 Copy link to the whole thing"}
           </button>
         </div>
       );
@@ -1169,7 +1184,7 @@ export default function Wrapped({ userId, userName, onClose, year: yearProp, sav
         books: o.shared.map((r) => ({ title: r.mine.title, mine: r.mine.myRating, theirs: r.theirs.myRating })),
       })),
       literaryTwin: twin,
-      shareLink: `/wrapped/${userId}?year=${year}`,
+      shareLink: `/bookmarked/${userId}?year=${year}`,
     }).catch((err) => console.warn("[wrapped] could not save snapshot:", err));
   }, [saveSnapshot, stats, others, userId, userName, year]);
 
@@ -1189,7 +1204,7 @@ export default function Wrapped({ userId, userName, onClose, year: yearProp, sav
     return () => window.removeEventListener("keydown", onKey);
   }, [next, prev, onClose]);
 
-  const loading = books === null;
+  const loading = books === null || introCover === undefined;
   const empty = books !== null && (!stats || stats.count === 0);
 
   return (
@@ -1216,9 +1231,9 @@ export default function Wrapped({ userId, userName, onClose, year: yearProp, sav
         </button>
 
         {loading ? (
-          <div className="h-96 flex items-center justify-center text-white/70">Wrapping up your year…</div>
+          <div className="h-96 flex items-center justify-center text-white/70">Bookmarking your year…</div>
         ) : !empty && !introDone ? (
-          <WrappedIntro name={userName} year={year} onDone={finishIntro} />
+          <WrappedIntro name={userName} year={year} photo={introCover} backPhoto={backPhoto} onDone={finishIntro} />
         ) : empty ? (
           <div className="h-96 flex flex-col items-center justify-center gap-3 px-8 text-center">
             <p className="text-5xl">📖</p>

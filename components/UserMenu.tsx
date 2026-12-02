@@ -168,7 +168,7 @@ export default function UserMenu({
                 setOpen(false);
               }}
             >
-              🎁 Your year in books
+              🔖 Bookmarked: your year in books
             </button>
           )}
         </div>

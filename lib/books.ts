@@ -19,6 +19,8 @@ import { getDb } from "@/lib/firebase";
 export interface AppUser {
   id: string;
   name: string;
+  /** Photo for the cover of the Bookmarked intro book (URL or data URL). */
+  introCover?: string;
 }
 
 // Fields written by the entry form. `type` and `authorCountry` are
@@ -55,13 +57,21 @@ export interface BookDoc extends BookFields {
 
 export async function listUsers(): Promise<AppUser[]> {
   const snap = await getDocs(query(collection(getDb(), "users"), orderBy("name")));
-  return snap.docs.map((d) => ({ id: d.id, name: (d.data().name as string) ?? "" }));
+  return snap.docs.map((d) => ({
+    id: d.id,
+    name: (d.data().name as string) ?? "",
+    introCover: (d.data().introCover as string) || undefined,
+  }));
 }
 
 export async function getUser(userId: string): Promise<AppUser | null> {
   const snap = await getDoc(doc(getDb(), "users", userId));
   if (!snap.exists()) return null;
-  return { id: snap.id, name: (snap.data().name as string) ?? "" };
+  return {
+    id: snap.id,
+    name: (snap.data().name as string) ?? "",
+    introCover: (snap.data().introCover as string) || undefined,
+  };
 }
 
 export async function addUser(name: string): Promise<AppUser> {
