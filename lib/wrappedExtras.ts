@@ -70,7 +70,7 @@ const FACTS: Record<string, Record<number, FunFact[]>> = {
       {
         emoji: "📻",
         title: "CBC is your book whisperer",
-        text: "More than half your books this year came from CBC, including four of your six perfect 10s.",
+        text: "CBC found you 15 books this year, more than any other source, including four of your six perfect 10s.",
       },
       {
         emoji: "🐦",
